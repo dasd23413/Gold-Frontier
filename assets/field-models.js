@@ -184,6 +184,12 @@ export function createProspector(scale=1){
  for(const side of [-1,1])make(root,new THREE.BoxGeometry(.16,.2,.13),canvas,side*.31,.92,.02);
  const pickHandle=make(root,new THREE.CylinderGeometry(.025,.03,.62,8),wood,-.53,1.35,-.04,0,0,-.25);
  make(root,new THREE.BoxGeometry(.38,.065,.09),steel,-.6,1.67,-.04,0,0,-.18);
+ // A compact field shovel is attached to the right glove, so it follows the shoulder swing.
+ const heldShovel=new THREE.Group();heldShovel.position.set(.09,-.57,.09);arms[1].add(heldShovel);
+ make(heldShovel,new THREE.CylinderGeometry(.022,.028,.82,9),wood,0,-.42,0);
+ make(heldShovel,new THREE.BoxGeometry(.2,.25,.055),steel,-.015,-.91,.01,0,0,-.08);
+ make(heldShovel,new THREE.BoxGeometry(.22,.025,.065),steelEdge,-.015,-1.035,.01);
+ root.userData.heldShovel=heldShovel;
  root.userData.leftArm=arms[0];root.userData.rightArm=arms[1];
  root.userData.leftLeg=legs[0];root.userData.rightLeg=legs[1];
  root.userData.bodyPivot=bodyPivot;root.userData.torso=torso;root.userData.head=head;
