@@ -208,7 +208,14 @@ document.querySelector('#scanBtn').onclick=()=>{
  if(target&&target.marker)target.marker.visible=true;
 };
 ui.interact.onclick=()=>{if(panActive||shovelAction>0)return;if(bags>=5){startPan();return}if(!nearSite){notify('Move closer to a marked gravel bar.');return}shovelSite=nearSite;shovelImpact=false;shovelAction=.001;toolSwing=-1.05;sfx('shovel');notify('Digging into '+shovelSite.name+'…')};
-function riverDistance(){const riverX=3+Math.sin(player.z*.055)*8;return Math.abs(player.x-riverX)}
+function riverDistance(){
+ const bz=(a,b,c,d,t)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d};
+ const p=player.z<15?[-8,7,-13,1,-85,-42,-15,15]:[1,15,-4,8,15,43,61,85];
+ let lo=0,hi=1;
+ for(let i=0;i<18;i++){const mid=(lo+hi)*.5;if(bz(p[4],p[5],p[6],p[7],mid)<player.z)lo=mid;else hi=mid}
+ const riverX=bz(p[0],p[1],p[2],p[3],(lo+hi)*.5);
+ return Math.abs(player.x-riverX);
+}
 function startPan(){if(!bags){notify('Collect paydirt from a gravel bar first.');return}if(riverDistance()>9.5){notify('Carry your paydirt closer to the river before panning.');return}sfx('wash');panActive=true;fieldPan.visible=true;fieldTool.visible=false;panTargetX=-.18;panTargetZ=0;panGold.forEach(n=>n.visible=false);panGrains.forEach(g=>{g.visible=true;g.position.copy(g.userData.basePosition)});panAmount=0;panRockCount=0;lastRockDirection=0;rockStrokeDistance=0;washStrokeDistance=0;panPhase='rock';ui.pan.style.display='flex';ui.progress.style.width='0%';document.querySelector('#panText').textContent='STEP 1 / 2 · Move the pan left and right. Alternate directions to settle the heavy gold.';document.querySelector('#finishPan').textContent='NOT READY';document.querySelector('#finishPan').disabled=true;}
 function closePan(){panActive=false;fieldPan.visible=false;fieldTool.visible=true;ui.pan.style.display='none';panvisual.querySelectorAll('.nugget').forEach(n=>n.remove())}
 document.querySelector('#cancelPan').onclick=closePan;
