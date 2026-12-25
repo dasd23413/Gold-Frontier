@@ -37,7 +37,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import {createShovel,createGoldPan,createMetalDetector,createSluiceBox} from './assets/field-models.js';
+import {createShovel,createGoldPan,createMetalDetector,createSluiceBox,createPine,createRock} from './assets/field-models.js';
 const root=document.querySelector('#game'), scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb4b3);scene.fog=new THREE.FogExp2(0x9bb4b3,.012);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,240);camera.position.set(0,2.2,8);
 // Detailed modeled shovel, forearm and glove from reusable field asset library.
@@ -62,9 +62,9 @@ for(let i=0;i<18;i++){let x=(i%6-2.5)*19+(Math.random()-.5)*6,z=-34-Math.floor(i
 // River bends through the valley
 const riverShape=new THREE.Shape();riverShape.moveTo(-8,-85);riverShape.bezierCurveTo(7,-42,-13,-15,1,15);riverShape.bezierCurveTo(15,43,-4,61,8,85);riverShape.lineTo(20,85);riverShape.bezierCurveTo(8,60,28,42,15,12);riverShape.bezierCurveTo(2,-15,23,-43,7,-85);riverShape.closePath();
 const river=new THREE.Mesh(new THREE.ShapeGeometry(riverShape,48),waterMat);river.rotation.x=-Math.PI/2;river.position.y=-.05;scene.add(river);
-function rock(x,y,z,s=1){let o=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),rockMat);o.position.set(x,y,z);o.rotation.set(Math.random(),Math.random(),Math.random());o.scale.y=.55;o.castShadow=true;o.receiveShadow=true;scene.add(o)}
+function rock(x,y,z,s=1){let o=createRock(s,Math.floor(Math.random()*9999));o.position.set(x,y,z);o.rotation.set(Math.random(),Math.random(),Math.random());o.castShadow=true;o.receiveShadow=true;scene.add(o)}
 for(let i=0;i<150;i++){let z=(Math.random()-.5)*125,x=(Math.random()-.5)*52;if(Math.abs(x-(Math.sin(z*.055)*8+3))<10)continue;rock(x,.1,z,.3+Math.random()*1.25)}
-function tree(x,z,s=1){let g=new THREE.Group();let t=new THREE.Mesh(new THREE.CylinderGeometry(.13*s,.22*s,2.3*s,7),trunkMat);t.position.y=1.15*s;g.add(t);for(let j=0;j<3;j++){let c=new THREE.Mesh(new THREE.ConeGeometry((1.1-j*.2)*s,2.2*s,7),pineMat);c.position.y=(2+j*.72)*s;g.add(c)}g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh){o.castShadow=true}});scene.add(g)}
+function tree(x,z,s=1){let g=createPine(s,.5+Math.random()*9);g.position.set(x,0,z);g.rotation.y=Math.random()*Math.PI*2;scene.add(g)}
 for(let i=0;i<65;i++){let z=(Math.random()-.5)*110,x=(Math.random()-.5)*65;if(Math.abs(x-(Math.sin(z*.055)*8+3))<13)continue;tree(x,z,.7+Math.random()*.8)}
 // Gravel bars and prospecting markers
 const sites=[{x:-9,z:8,grade:.82,name:"Old Bend",revealed:false},{x:10,z:-18,grade:.48,name:"Pine Wash",revealed:false},{x:-11,z:39,grade:1.18,name:"Blackrock Bar",revealed:false}];const siteMeshes=[];
