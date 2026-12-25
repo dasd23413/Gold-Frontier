@@ -36,7 +36,7 @@ export function createShovel(){
  const supportThumb=new THREE.Mesh(new THREE.CapsuleGeometry(.026,.065,3,6),leather);
  supportThumb.position.set(-.015,.09,-.015);supportThumb.rotation.z=.65;root.add(supportThumb);
  root.userData.supportHand=supportPalm;
- root.scale.setScalar(.78);root.position.set(.32,-.12,-.62);root.rotation.x=-.12;
+ root.scale.setScalar(.56);root.position.set(.62,-.48,-.92);root.rotation.x=-.18;
  root.userData.blade=blade;return root;
 }
 export function createGoldPan(){
