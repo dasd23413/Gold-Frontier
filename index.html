@@ -39,7 +39,7 @@
 import * as THREE from 'three';
 import {createShovel,createGoldPan,createMetalDetector,createSluiceBox,createPine,createRock,createProspector,createOreVein,createGoldNugget} from './assets/field-models.js';
 const root=document.querySelector('#game'), scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb4b3);scene.fog=new THREE.FogExp2(0x9bb4b3,.012);
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,240);camera.position.set(0,2.2,8);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,240);camera.position.set(0,2.2,8);scene.add(camera);
 // Detailed modeled shovel, forearm and glove from reusable field asset library.
 const fieldTool=createShovel();camera.add(fieldTool);
 let toolSwing=0, toolBob=0;
