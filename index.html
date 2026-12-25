@@ -50,7 +50,7 @@ const mat=(c,r=.9,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,meta
 const groundMat=mat(0x776c56), grassMat=mat(0x52634c), rockMat=mat(0x777a73), pineMat=mat(0x30483e), trunkMat=mat(0x554334), waterMat=new THREE.MeshPhysicalMaterial({color:0x4b9a9b,roughness:.22,metalness:.12,transparent:true,opacity:.83,clearcoat:1});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
 // Small prospecting worksite: a modeled sluice, pan and detector arranged as readable world props.
-const worksite=new THREE.Group();scene.add(worksite);worksite.position.set(5,0,3);
+const worksite=new THREE.Group();scene.add(worksite);worksite.position.set(-17,0,12);
 const sluice=createSluiceBox();sluice.position.set(0,0,0);sluice.rotation.y=-.18;worksite.add(sluice);
 const displayPan=createGoldPan();displayPan.position.set(.72,.78,.72);displayPan.rotation.x=-.12;displayPan.scale.setScalar(.78);worksite.add(displayPan);
 const spareDetector=createMetalDetector();spareDetector.position.set(-.72,.18,.58);spareDetector.rotation.z=-.16;spareDetector.scale.setScalar(.82);worksite.add(spareDetector);
