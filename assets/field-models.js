@@ -22,6 +22,20 @@ export function createShovel(){
  const palm=new THREE.Mesh(new THREE.BoxGeometry(.19,.16,.13),leather);palm.position.set(.2,-.48,-.02);palm.rotation.z=-.2;root.add(palm);
  for(let i=0;i<4;i++){const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.075,3,6),leather);finger.position.set(.13+i*.045,-.57,-.065);finger.rotation.z=-.12;root.add(finger)}
  const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.03,.07,3,6),leather);thumb.position.set(.31,-.49,-.02);thumb.rotation.z=.8;root.add(thumb);
+ // Second gloved hand braces the shaft higher up, giving the tool a convincing two-handed grip.
+ const supportArm=new THREE.Mesh(new THREE.CapsuleGeometry(.082,.34,5,9),cloth);
+ supportArm.position.set(-.27,.12,.015);supportArm.rotation.z=-.48;root.add(supportArm);
+ const supportCuff=new THREE.Mesh(new THREE.CylinderGeometry(.09,.095,.085,12),leather);
+ supportCuff.position.set(-.17,-.035,.015);supportCuff.rotation.z=-.48;root.add(supportCuff);
+ const supportPalm=new THREE.Mesh(new THREE.BoxGeometry(.17,.145,.12),leather);
+ supportPalm.position.set(-.075,.025,-.035);supportPalm.rotation.z=-.18;root.add(supportPalm);
+ for(let i=0;i<4;i++){
+  const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.022,.07,3,6),leather);
+  finger.position.set(-.12+i*.035,-.045,-.09);finger.rotation.z=-.2;root.add(finger);
+ }
+ const supportThumb=new THREE.Mesh(new THREE.CapsuleGeometry(.026,.065,3,6),leather);
+ supportThumb.position.set(-.015,.09,-.015);supportThumb.rotation.z=.65;root.add(supportThumb);
+ root.userData.supportHand=supportPalm;
  root.scale.setScalar(.78);root.position.set(.32,-.12,-.62);root.rotation.x=-.12;
  root.userData.blade=blade;return root;
 }
