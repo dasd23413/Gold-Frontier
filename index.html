@@ -37,7 +37,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import {createShovel,createGoldPan,createMetalDetector,createSluiceBox,createPine,createRock} from './assets/field-models.js';
+import {createShovel,createGoldPan,createMetalDetector,createSluiceBox,createPine,createRock,createProspector,createOreVein,createGoldNugget} from './assets/field-models.js';
 const root=document.querySelector('#game'), scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb4b3);scene.fog=new THREE.FogExp2(0x9bb4b3,.012);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,240);camera.position.set(0,2.2,8);
 // Detailed modeled shovel, forearm and glove from reusable field asset library.
@@ -56,6 +56,11 @@ const displayPan=createGoldPan();displayPan.position.set(.72,.78,.72);displayPan
 const spareDetector=createMetalDetector();spareDetector.position.set(-.72,.18,.58);spareDetector.rotation.z=-.16;spareDetector.scale.setScalar(.82);worksite.add(spareDetector);
 const crateMat=mat(0x67482e,.9),crate=new THREE.Mesh(new THREE.BoxGeometry(.72,.48,.72),crateMat);crate.position.set(.9,.24,-.72);worksite.add(crate);
 for(let i=0;i<3;i++){const slat=new THREE.Mesh(new THREE.BoxGeometry(.74,.045,.08),mat(0x8a6743,.9));slat.position.set(.9,.16+i*.15,-1.09);worksite.add(slat)}
+// Field prospector NPC and visible mineral specimens make the camp feel inhabited.
+const prospector=createProspector(.92);prospector.position.set(-1.55,0,-.18);prospector.rotation.y=-.72;worksite.add(prospector);
+const specimen=createOreVein(.62,17);specimen.position.set(-1.28,.02,1.32);specimen.rotation.y=.4;worksite.add(specimen);
+for(let i=0;i<5;i++){const nugget=createGoldNugget(.55+Math.random()*.65);nugget.position.set(-.18+i*.14,.61+Math.random()*.045,.12+(Math.random()-.5)*.18);nugget.rotation.set(Math.random(),Math.random(),Math.random());sluice.add(nugget)}
+
 
 function hill(x,z,sx,sy,sz,color){let o=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),mat(color));o.position.set(x,sy*.42,z);o.scale.set(sx,sy,sz);o.receiveShadow=true;o.castShadow=true;scene.add(o)}
 for(let i=0;i<18;i++){let x=(i%6-2.5)*19+(Math.random()-.5)*6,z=-34-Math.floor(i/6)*19;hill(x,z,10+Math.random()*8,8+Math.random()*11,8, i%2?0x65786f:0x78877c)}
@@ -68,7 +73,7 @@ function tree(x,z,s=1){let g=createPine(s,.5+Math.random()*9);g.position.set(x,0
 for(let i=0;i<65;i++){let z=(Math.random()-.5)*110,x=(Math.random()-.5)*65;if(Math.abs(x-(Math.sin(z*.055)*8+3))<13)continue;tree(x,z,.7+Math.random()*.8)}
 // Gravel bars and prospecting markers
 const sites=[{x:-9,z:8,grade:.82,name:"Old Bend",revealed:false},{x:10,z:-18,grade:.48,name:"Pine Wash",revealed:false},{x:-11,z:39,grade:1.18,name:"Blackrock Bar",revealed:false}];const siteMeshes=[];
-sites.forEach((p,i)=>{let pad=new THREE.Mesh(new THREE.CircleGeometry(3.5,28),mat(0xa18e6c));pad.rotation.x=-Math.PI/2;pad.position.set(p.x,.015,p.z);scene.add(pad);let marker=new THREE.Group();let pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,1.3,6),mat(0x60452c));pole.position.y=.65;marker.add(pole);let flag=new THREE.Mesh(new THREE.BoxGeometry(.65,.32,.04),mat(0xc99b4d));flag.position.set(.3,1.08,0);marker.add(flag);marker.position.set(p.x,0,p.z);scene.add(marker);siteMeshes.push(pad);marker.visible=false;p.marker=marker});
+sites.forEach((p,i)=>{let pad=new THREE.Mesh(new THREE.CircleGeometry(3.5,28),mat(0xa18e6c));pad.rotation.x=-Math.PI/2;pad.position.set(p.x,.015,p.z);scene.add(pad);let marker=new THREE.Group();let pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,1.3,6),mat(0x60452c));pole.position.y=.65;marker.add(pole);let flag=new THREE.Mesh(new THREE.BoxGeometry(.65,.32,.04),mat(0xc99b4d));flag.position.set(.3,1.08,0);marker.add(flag);marker.position.set(p.x,0,p.z);scene.add(marker);siteMeshes.push(pad);marker.visible=false;p.marker=marker;const vein=createOreVein(.52+i*.055,31+i*7);vein.position.set(p.x+.95,.02,p.z+.7);vein.rotation.y=i*.9;scene.add(vein)});
 
 // --- Riverbank world dressing: layered gravel, driftwood, reeds and moving current glints.
 const pebbleGeo=new THREE.IcosahedronGeometry(1,0);
