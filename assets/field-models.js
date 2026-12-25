@@ -61,3 +61,65 @@ export function createRock(scale=1,seed=0){
  for(let i=0;i<p.count;i++){const n=1+.12*Math.sin(i*12.9898+seed*78.2);p.setXYZ(i,p.getX(i)*n,p.getY(i)*n,p.getZ(i)*n)}
  geo.computeVertexNormals();const rock=new THREE.Mesh(geo,material(0x666b67,.94));rock.scale.set(.7*scale,.48*scale,.62*scale);return rock;
 }
+
+
+/**
+ * Layered conifer asset built as a continuous, faceted mesh.
+ * The foliage profile has distinct branch whorls instead of stacked primitive cones.
+ */
+export function createPine(scale=1,seed=1){
+ const root=new THREE.Group();
+ const bark=material(0x514033,.96), needles=material(0x29463a,.96), tips=material(0x3d5b48,.98);
+ const trunkGeo=new THREE.CylinderGeometry(.105,.22,3.9,9,3);
+ const trunk=new THREE.Mesh(trunkGeo,bark);trunk.position.y=1.95;root.add(trunk);
+ // A single custom mesh with five overlapping, irregular branch skirts.
+ const positions=[],indices=[],colors=[];
+ const tiers=5,segments=13;
+ for(let tier=0;tier<tiers;tier++){
+   const baseY=.72+tier*.57, height=1.48-tier*.105;
+   const baseR=1.12-tier*.145, rings=5;
+   const start=positions.length/3;
+   for(let ring=0;ring<=rings;ring++){
+     const t=ring/rings;
+     const radius=baseR*(1-t)*(.82+.18*Math.sin(t*Math.PI)) + .025;
+     for(let j=0;j<segments;j++){
+       const a=j/segments*Math.PI*2;
+       const wave=1+.105*Math.sin(j*2.17+tier*4.3+seed)+.045*Math.cos(j*4.1+seed*2);
+       const y=baseY+t*height + .10*Math.sin(a*3+seed+tier)* (1-t);
+       positions.push(Math.cos(a)*radius*wave,y,Math.sin(a)*radius*wave);
+       const shade=.86+.14*Math.sin(j*1.7+tier*2.1+seed);
+       colors.push(.16*shade,.29*shade,.22*shade);
+     }
+   }
+   for(let ring=0;ring<rings;ring++)for(let j=0;j<segments;j++){
+     const a=start+ring*segments+j,b=start+ring*segments+(j+1)%segments;
+     const c=start+(ring+1)*segments+j,d=start+(ring+1)*segments+(j+1)%segments;
+     indices.push(a,c,b,b,c,d);
+   }
+   // Small outward branch tips create a broken, natural silhouette.
+   const tipY=baseY+.12;
+   for(let j=0;j<segments;j++){
+     const a=j/segments*Math.PI*2, r=baseR*(.88+.08*Math.sin(j*2.1+seed));
+     const x=Math.cos(a)*r,z=Math.sin(a)*r;
+     positions.push(x,tipY,z);colors.push(.22,.34,.25);
+   }
+ }
+ const foliageGeo=new THREE.BufferGeometry();
+ foliageGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ foliageGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ foliageGeo.setIndex(indices);foliageGeo.computeVertexNormals();
+ const foliage=new THREE.Mesh(foliageGeo,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.98,side:THREE.DoubleSide}));
+ foliage.castShadow=true;root.add(foliage);
+ // Scattered small branch fans on the outer edge, merged into one buffer.
+ const fanPos=[],fanIdx=[];let offset=0;
+ for(let tier=0;tier<5;tier++)for(let j=0;j<7;j++){
+   const a=j/7*Math.PI*2+tier*.39,r=1.0-tier*.14;
+   const x=Math.cos(a)*r,z=Math.sin(a)*r,y=.95+tier*.56;
+   const len=.34+(j%3)*.055,dx=Math.cos(a)*len,dz=Math.sin(a)*len;
+   fanPos.push(x,y,z,x+dx,y+.13,z+dz,x+dx*.72,y+.24,z+dz*.72);
+   fanIdx.push(offset,offset+1,offset+2);offset+=3;
+ }
+ const fanGeo=new THREE.BufferGeometry();fanGeo.setAttribute('position',new THREE.Float32BufferAttribute(fanPos,3));fanGeo.setIndex(fanIdx);fanGeo.computeVertexNormals();
+ const fans=new THREE.Mesh(fanGeo,tips);fans.material.side=THREE.DoubleSide;root.add(fans);
+ root.scale.setScalar(scale);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return root;
+}
