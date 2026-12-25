@@ -41,9 +41,9 @@ const root=document.querySelector('#game'), scene=new THREE.Scene();scene.backgr
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,240);camera.position.set(0,2.2,8);
 // First-person field tool: a worn timber shovel with a steel blade.
 const fieldTool=new THREE.Group();
-const handle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.72,8),mat(0x795536));
+const handle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.72,8),new THREE.MeshStandardMaterial({color:0x795536,roughness:.82}));
 handle.rotation.x=-.28;handle.position.set(.32,-.34,-.62);fieldTool.add(handle);
-const grip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.18,8),mat(0x3b3027));grip.rotation.x=-.28;grip.position.set(.32,-.02,-.58);fieldTool.add(grip);
+const grip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.18,8),new THREE.MeshStandardMaterial({color:0x3b3027,roughness:.9}));grip.rotation.x=-.28;grip.position.set(.32,-.02,-.58);fieldTool.add(grip);
 const blade=new THREE.Mesh(new THREE.BoxGeometry(.28,.34,.035),new THREE.MeshStandardMaterial({color:0x78858a,metalness:.72,roughness:.34}));blade.position.set(.32,-.68,-.68);blade.rotation.x=-.22;fieldTool.add(blade);
 fieldTool.position.set(0,0,0);camera.add(fieldTool);
 let toolSwing=0;
