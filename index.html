@@ -188,7 +188,7 @@ fieldTool.position.x=Math.sin(toolBob*.5)*(moving?.012:0);
 toolSwing+=(0-toolSwing)*Math.min(1,dt*7);
 for(let i=dust.children.length-1;i>=0;i--){const p=dust.children[i];p.position.addScaledVector(p.userData.v,dt);p.userData.v.y-=2.4*dt;p.userData.life-=dt;p.scale.multiplyScalar(.992);if(p.userData.life<=0){dust.remove(p);p.geometry.dispose()}}
 if(scanCooldown>0)scanCooldown=Math.max(0,scanCooldown-dt);nearSite=nearest();if(nearSite&&bags<5){ui.hint.innerHTML='Promising gravel bar nearby. Tap <b>COLLECT SAND</b> to fill your paydirt sack.';ui.interact.textContent='SHOVEL PAYDIRT'}else if(bags>=5){ui.interact.textContent='START PANNING';ui.hint.innerHTML='Paydirt ready. Tap <b>START PANNING</b> and work the pan.'}else{ui.hint.innerHTML='Use <b>SCAN GOLD</b> to locate buried paydirt. Stronger deposits yield more gold.';ui.interact.textContent='COLLECT SAND'}
-let t=now*.0005;river.material.opacity=.78+Math.sin(t)*.05;renderer.render(scene,camera)}
+let t=now*.0005;river.material.opacity=.78+Math.sin(t)*.05;currentGlints.forEach(g=>{const z=-58+((g.baseZ+58+now*.001*g.speed)%116),center=3+Math.sin(z*.055)*8;g.mesh.position.z=z;g.mesh.position.x=center+g.offset;g.mesh.material.opacity=.2+(.18*(.5+.5*Math.sin(now*.002+g.phase)));g.mesh.scale.x=1.2+1.8*(.5+.5*Math.sin(now*.0015+g.phase))});renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<900?1.45:2))});
 updateHUD();notify('Welcome, prospector. Find the gold in the river.');
