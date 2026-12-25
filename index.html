@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101b20"><title>Gold Frontier — Prospector</title>
+<style>
+:root{color-scheme:dark;--gold:#e7bd67;--glass:rgba(9,18,21,.78);--line:rgba(255,255,255,.15)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b20;font-family:Inter,system-ui,sans-serif;color:#f5f1e8;touch-action:none}canvas{display:block}
+#game{position:fixed;inset:0}.hud{position:fixed;inset:0;pointer-events:none;padding: max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.brand,.stats,.hint,.panel{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);border-radius:14px;box-shadow:0 8px 30px #0003}.brand{padding:10px 14px}.brand strong{display:block;letter-spacing:.16em;font-size:12px;color:var(--gold)}.brand span{font-size:10px;color:#b8c2bf;letter-spacing:.12em}.stats{padding:9px 13px;display:flex;gap:16px;font-size:12px}.stats b{color:var(--gold);font-variant-numeric:tabular-nums}
+.bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.hint{padding:10px 13px;font-size:12px;color:#d5ddd8;max-width:min(48vw,390px)}.hint b{color:var(--gold)}.controls{display:flex;gap:9px;pointer-events:auto;align-items:flex-end}.action{border:1px solid #ffffff33;background:linear-gradient(145deg,#d6ad5c,#8d6530);color:#171813;border-radius:15px;padding:13px 17px;font-weight:800;min-width:82px;box-shadow:0 5px 18px #0005;font-size:12px}.action.secondary{background:#152429eF;color:#f4ead2;border-color:#ffffff30}.action:active{transform:scale(.96)}
+#stick{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(25px,env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;border:1px solid #ffffff44;background:#0a151a88;pointer-events:auto;display:none;touch-action:none}#knob{position:absolute;width:46px;height:46px;border-radius:50%;left:32px;top:32px;background:#d8b66cdd;border:2px solid #fff9;box-shadow:0 3px 12px #0008}
+#pan{position:fixed;inset:0;background:linear-gradient(#081216bb,#081216dd);display:none;align-items:center;justify-content:center;padding:18px;pointer-events:auto}
+.panel{width:min(620px,94vw);padding:20px 22px;text-align:center}.eyebrow{color:var(--gold);font-size:10px;letter-spacing:.22em;font-weight:800}.panel h2{margin:7px 0 6px;font-family:Georgia,serif;font-size:clamp(25px,4vw,38px);font-weight:500}.panel p{color:#c2cbc5;font-size:13px;line-height:1.5;margin:6px auto 14px;max-width:470px}
+.panvisual{height:118px;position:relative;margin:12px auto 8px;width:min(330px,75vw);border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#a99572,#64533e 62%,#252d2b 66%);border:7px solid #8e9690;box-shadow:inset 0 10px 18px #0008,0 12px 22px #0007;overflow:hidden;transform:rotate(-4deg)}
+#sediment{position:absolute;inset:20px 38px 13px;border-radius:50%;background:radial-gradient(ellipse,#9b896b,#66543e 72%);transition:transform .1s}
+.nugget{position:absolute;width:8px;height:6px;background:radial-gradient(circle at 30% 25%,#fff0a2,#d79a22 65%,#805316);border-radius:60% 40% 55% 45%;box-shadow:0 0 8px #f4c75a}
+.meter{height:7px;background:#ffffff20;border-radius:8px;overflow:hidden;margin:13px 0}.meter>i{display:block;width:0;height:100%;background:linear-gradient(90deg,#a87931,#f6d88d);transition:width .15s}
+.panbuttons{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.panbuttons button{min-width:120px}
+#toast{position:fixed;left:50%;top:19%;transform:translate(-50%,-8px);opacity:0;transition:.25s;background:#101d20eF;border:1px solid #d7b66c88;border-radius:20px;padding:10px 16px;font-size:12px;pointer-events:none}#toast.show{opacity:1;transform:translate(-50%,0)}
+#cross{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#fff9;box-shadow:0 0 0 2px #0005;pointer-events:none}
+#rotate{display:none;position:fixed;inset:0;background:#101b20;z-index:9;align-items:center;justify-content:center;text-align:center;padding:28px}
+@media(orientation:portrait) and (max-width:900px){#rotate{display:flex}}
+@media(orientation:landscape) and (pointer:coarse){#stick{display:block}.hint{margin-left:125px}.brand{padding:8px 12px}.stats{padding:8px 10px}}
+@media(max-height:430px){.brand strong{font-size:10px}.brand span{font-size:9px}.stats{font-size:10px}.hint{font-size:10px;padding:7px 10px}.action{padding:10px 13px}.panel{padding:12px 18px}.panvisual{height:88px}}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="cross"></div>
+<div class="hud">
+ <div class="top"><div class="brand"><strong>GOLD FRONTIER</strong><span>WILDERNESS PROSPECTING</span></div><div class="stats"><span>GOLD <b id="gold">0.0 g</b></span><span>BAGS <b id="bags">0</b></span></div></div>
+ <div class="bottom"><div class="hint" id="hint">Explore the riverbank. Find a promising gravel bar and <b>collect paydirt</b>.</div><div class="controls"><button class="action secondary" id="lookBtn">HOW TO PLAY</button><button class="action" id="interact">COLLECT SAND</button></div></div>
+</div>
+<div id="stick"><div id="knob"></div></div>
+<div id="pan"><div class="panel"><div class="eyebrow">FIELD WORK · MANUAL PANNING</div><h2>Read the water. Keep the gold.</h2><p id="panText">Gently rock the pan from side to side, then tilt it forward to wash away the lighter gravel. On touchscreens, drag across the pan.</p><div class="panvisual" id="panvisual"><div id="sediment"></div></div><div class="meter"><i id="progress"></i></div><div class="panbuttons"><button class="action secondary" id="cancelPan">PUT IT DOWN</button><button class="action" id="finishPan">WASH & RECOVER</button></div></div></div>
+<div id="toast"></div><div id="rotate"><div><div style="font-size:38px">↻</div><h2>Rotate your device</h2><p>Gold Frontier is designed for landscape play.</p></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const root=document.querySelector('#game'), scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb4b3);scene.fog=new THREE.FogExp2(0x9bb4b3,.012);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,240);camera.position.set(0,2.2,8);
+const renderer=new THREE.WebGLRenderer({antialias:innerWidth>900,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<900?1.45:2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=innerWidth>900;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f0ed,0x554b3d,2));const sun=new THREE.DirectionalLight(0xffe4b5,2.4);sun.position.set(-25,35,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.9,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const groundMat=mat(0x776c56), grassMat=mat(0x52634c), rockMat=mat(0x777a73), pineMat=mat(0x30483e), trunkMat=mat(0x554334), waterMat=new THREE.MeshPhysicalMaterial({color:0x4b9a9b,roughness:.22,metalness:.12,transparent:true,opacity:.83,clearcoat:1});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
+function hill(x,z,sx,sy,sz,color){let o=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),mat(color));o.position.set(x,sy*.42,z);o.scale.set(sx,sy,sz);o.receiveShadow=true;o.castShadow=true;scene.add(o)}
+for(let i=0;i<18;i++){let x=(i%6-2.5)*19+(Math.random()-.5)*6,z=-34-Math.floor(i/6)*19;hill(x,z,10+Math.random()*8,8+Math.random()*11,8, i%2?0x65786f:0x78877c)}
+// River bends through the valley
+const riverShape=new THREE.Shape();riverShape.moveTo(-8,-85);riverShape.bezierCurveTo(7,-42,-13,-15,1,15);riverShape.bezierCurveTo(15,43,-4,61,8,85);riverShape.lineTo(20,85);riverShape.bezierCurveTo(8,60,28,42,15,12);riverShape.bezierCurveTo(2,-15,23,-43,7,-85);riverShape.closePath();
+const river=new THREE.Mesh(new THREE.ShapeGeometry(riverShape,48),waterMat);river.rotation.x=-Math.PI/2;river.position.y=-.05;scene.add(river);
+function rock(x,y,z,s=1){let o=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),rockMat);o.position.set(x,y,z);o.rotation.set(Math.random(),Math.random(),Math.random());o.scale.y=.55;o.castShadow=true;o.receiveShadow=true;scene.add(o)}
+for(let i=0;i<150;i++){let z=(Math.random()-.5)*125,x=(Math.random()-.5)*52;if(Math.abs(x-(Math.sin(z*.055)*8+3))<10)continue;rock(x,.1,z,.3+Math.random()*1.25)}
+function tree(x,z,s=1){let g=new THREE.Group();let t=new THREE.Mesh(new THREE.CylinderGeometry(.13*s,.22*s,2.3*s,7),trunkMat);t.position.y=1.15*s;g.add(t);for(let j=0;j<3;j++){let c=new THREE.Mesh(new THREE.ConeGeometry((1.1-j*.2)*s,2.2*s,7),pineMat);c.position.y=(2+j*.72)*s;g.add(c)}g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh){o.castShadow=true}});scene.add(g)}
+for(let i=0;i<65;i++){let z=(Math.random()-.5)*110,x=(Math.random()-.5)*65;if(Math.abs(x-(Math.sin(z*.055)*8+3))<13)continue;tree(x,z,.7+Math.random()*.8)}
+// Gravel bars and prospecting markers
+const sites=[{x:-9,z:8},{x:10,z:-18},{x:-11,z:39}];const siteMeshes=[];
+sites.forEach((p,i)=>{let pad=new THREE.Mesh(new THREE.CircleGeometry(3.5,28),mat(0xa18e6c));pad.rotation.x=-Math.PI/2;pad.position.set(p.x,.015,p.z);scene.add(pad);let marker=new THREE.Group();let pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,1.3,6),mat(0x60452c));pole.position.y=.65;marker.add(pole);let flag=new THREE.Mesh(new THREE.BoxGeometry(.65,.32,.04),mat(0xc99b4d));flag.position.set(.3,1.08,0);marker.add(flag);marker.position.set(p.x,0,p.z);scene.add(marker);siteMeshes.push(pad)});
+const player={x:0,z:12,yaw:0,pitch:0};let gold=0,bags=0,nearSite=null,panAmount=0,panActive=false;
+const ui={gold:document.querySelector('#gold'),bags:document.querySelector('#bags'),hint:document.querySelector('#hint'),interact:document.querySelector('#interact'),pan:document.querySelector('#pan'),progress:document.querySelector('#progress'),sediment:document.querySelector('#sediment'),toast:document.querySelector('#toast')};
+function notify(t){ui.toast.textContent=t;ui.toast.classList.add('show');setTimeout(()=>ui.toast.classList.remove('show'),2100)}
+function updateHUD(){ui.gold.textContent=gold.toFixed(1)+' g';ui.bags.textContent=bags}
+function nearest(){let best=null,d=999;sites.forEach(p=>{let n=Math.hypot(p.x-player.x,p.z-player.z);if(n<d){d=n;best=p}});return d<5?best:null}
+ui.interact.onclick=()=>{if(panActive)return;if(!nearSite){notify('Move closer to a gravel bar first.');return}if(bags>=5){notify('Your paydirt sack is full. Pan some gravel.');return}bags++;updateHUD();notify('Paydirt collected · '+bags+'/5 sacks');if(bags>=5){ui.interact.textContent='START PANNING';ui.hint.innerHTML='Your sack is full. Head to the water and <b>pan your paydirt</b>.'}};
+function startPan(){if(!bags){notify('Collect paydirt from a gravel bar first.');return}panActive=true;ui.pan.style.display='flex';panAmount=0;ui.progress.style.width='0%';document.querySelector('#panText').textContent='Drag left and right to rock the pan. Mix in short forward strokes to wash away lighter gravel. Build recovery progress, then collect your gold.'}
+function closePan(){panActive=false;ui.pan.style.display='none'}
+document.querySelector('#cancelPan').onclick=closePan;
+document.querySelector('#finishPan').onclick=()=>{if(panAmount<22){notify('Keep working the pan — the gold is still buried.');return}let recovered=Math.max(.1,Math.min(2.8,(panAmount/100)*bags*.55));gold+=recovered;bags=0;updateHUD();closePan();ui.interact.textContent='COLLECT SAND';ui.hint.innerHTML='A little colour in the pan. Explore another gravel bar and <b>keep prospecting</b>.';notify('Gold recovered · +'+recovered.toFixed(1)+' g')};
+const panvisual=document.querySelector('#panvisual');let panPointer=null,lastX=0,lastY=0;
+function panMove(e){if(!panActive)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;panAmount=Math.min(100,panAmount+Math.min(2.8,Math.abs(dx)*.025+Math.abs(dy)*.018));ui.progress.style.width=panAmount+'%';ui.sediment.style.transform='translate('+Math.sin(performance.now()*.018)*3+'px,'+(panAmount*.12)+'px) rotate('+Math.sin(performance.now()*.012)*3+'deg)';if(panAmount>18&&!panvisual.querySelector('.nugget')){for(let i=0;i<4;i++){let n=document.createElement('i');n.className='nugget';n.style.left=(32+Math.random()*40)+'%';n.style.top=(35+Math.random()*40)+'%';panvisual.append(n)}}}
+panvisual.addEventListener('pointerdown',e=>{panPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;panvisual.setPointerCapture(e.pointerId)});panvisual.addEventListener('pointermove',e=>{if(e.pointerId===panPointer)panMove(e)});panvisual.addEventListener('pointerup',()=>panPointer=null);panvisual.addEventListener('pointercancel',()=>panPointer=null);
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'){if(bags>=5)startPan();else ui.interact.click()}});addEventListener('keyup',e=>keys[e.code]=false);
+let stick={x:0,y:0};const stickEl=document.querySelector('#stick'),knob=document.querySelector('#knob');let stickId=null;
+stickEl.addEventListener('pointerdown',e=>{stickId=e.pointerId;stickEl.setPointerCapture(e.pointerId);moveStick(e)});stickEl.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});function moveStick(e){let r=stickEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),m=Math.min(34,len);stick.x=len?dx/len*m/34:0;stick.y=len?dy/len*m/34:0;knob.style.transform='translate('+stick.x*34+'px,'+stick.y*34+'px)'}function resetStick(){stickId=null;stick.x=stick.y=0;knob.style.transform=''}stickEl.addEventListener('pointerup',resetStick);stickEl.addEventListener('pointercancel',resetStick);
+let lookId=null,lx=0,ly=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId||panActive)return;let dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;player.yaw-=dx*.004;player.pitch=Math.max(-.65,Math.min(.65,player.pitch-dy*.0035))});renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+document.querySelector('#lookBtn').onclick=()=>notify('Move: WASD / left stick · Look: drag the view · E: collect paydirt · Fill 5 sacks, then pan.');
+ui.interact.addEventListener('click',()=>{if(bags>=5)startPan()});
+let last=performance.now();function animate(now){requestAnimationFrame(animate);let dt=Math.min(.04,(now-last)/1000);last=now;
+let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stick.y;let side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x;let v=new THREE.Vector3(side,0,-f);if(v.length()>1)v.normalize();let speed=5.3;player.x+= (Math.cos(player.yaw)*v.x+Math.sin(player.yaw)*v.z)*speed*dt;player.z+=(-Math.sin(player.yaw)*v.x+Math.cos(player.yaw)*v.z)*speed*dt;player.x=THREE.MathUtils.clamp(player.x,-39,39);player.z=THREE.MathUtils.clamp(player.z,-65,65);
+camera.position.set(player.x,1.72,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+nearSite=nearest();if(nearSite&&bags<5){ui.hint.innerHTML='Promising gravel bar nearby. Tap <b>COLLECT SAND</b> to fill your paydirt sack.';ui.interact.textContent='COLLECT SAND'}else if(bags>=5){ui.interact.textContent='START PANNING';ui.hint.innerHTML='Paydirt ready. Tap <b>START PANNING</b> and work the pan.'}else{ui.hint.innerHTML='Explore the riverbank. Find a gravel bar marked by a <b>gold flag</b>.';ui.interact.textContent='COLLECT SAND'}
+let t=now*.0005;river.material.opacity=.78+Math.sin(t)*.05;renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<900?1.45:2))});
+updateHUD();notify('Welcome, prospector. Find the gold in the river.');
+</script></body></html>
