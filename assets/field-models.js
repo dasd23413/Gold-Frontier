@@ -123,3 +123,90 @@ export function createPine(scale=1,seed=1){
  const fans=new THREE.Mesh(fanGeo,tips);fans.material.side=THREE.DoubleSide;root.add(fans);
  root.scale.setScalar(scale);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return root;
 }
+
+
+/** Rugged field prospector NPC with layered clothing, straps, pack and gear. */
+export function createProspector(scale=1){
+ const root=new THREE.Group();
+ const jacket=material(0x52635a,.94), jacketDark=material(0x35443e,.98), canvas=material(0x9a8058,.98), leatherBrown=material(0x493629,.95), bootMat=material(0x292c29,.9), skin=material(0xb98561,.92), metalTrim=material(0x9b8b65,.48,.45), lens=material(0x242d2b,.2,.5);
+ const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;root.add(m);return m};
+ // Boots, trousers and articulated-looking legs.
+ for(const side of [-1,1]){
+   add(new THREE.BoxGeometry(.28,.17,.43),bootMat,side*.19,.13,.055,-.04,0,0);
+   add(new THREE.CylinderGeometry(.105,.13,.18,9),leatherBrown,side*.19,.22,.04);
+   const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,5,9),jacketDark);leg.position.set(side*.19,.62,0);leg.rotation.z=side*-.035;root.add(leg);
+   add(new THREE.BoxGeometry(.13,.1,.16),metalTrim,side*.19,.39,.11);
+ }
+ // Torso has a tapered silhouette with a separate shoulder yoke.
+ const torsoGeo=new THREE.CylinderGeometry(.29,.37,.78,10,1);
+ const torso=add(torsoGeo,jacket,0,1.34,0);
+ torso.scale.z=.72;
+ add(new THREE.BoxGeometry(.57,.18,.36),jacketDark,0,1.68,0);
+ add(new THREE.BoxGeometry(.17,.7,.045),canvas,0,1.36,.27);
+ // Collar, neck and head.
+ add(new THREE.CylinderGeometry(.105,.12,.16,10),skin,0,1.82,0);
+ add(new THREE.SphereGeometry(.235,14,12),skin,0,2.08,.015);
+ add(new THREE.SphereGeometry(.24,12,8,0,Math.PI*2,0,Math.PI*.43),leatherBrown,0,2.19,0);
+ // Broad-brimmed battered prospector hat.
+ add(new THREE.CylinderGeometry(.37,.34,.055,16),canvas,0,2.28,0);
+ add(new THREE.CylinderGeometry(.205,.22,.19,12),leatherBrown,0,2.37,0);
+ add(new THREE.TorusGeometry(.215,.018,6,16),metalTrim,0,2.3,0);
+ // Goggles and simple face details.
+ for(const side of [-1,1]){
+   add(new THREE.SphereGeometry(.048,8,6),lens,side*.09,2.09,.205);
+   add(new THREE.SphereGeometry(.022,7,5),metalTrim,side*.09,2.09,.245);
+   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.36,4,7),jacket);arm.position.set(side*.36,1.48,0);arm.rotation.z=side*.22;root.add(arm);
+   add(new THREE.CylinderGeometry(.085,.09,.12,9),leatherBrown,side*.42,1.13,0,0,0,side*.22);
+   add(new THREE.SphereGeometry(.105,9,7),leatherBrown,side*.45,1.04,.03);
+   // Gloves.
+   add(new THREE.BoxGeometry(.14,.12,.15),bootMat,side*.45,.98,.07);
+ }
+ // Backpack with rolled bedroll, straps and side canteen.
+ add(new THREE.BoxGeometry(.43,.58,.25),canvas,0,1.42,-.24);
+ add(new THREE.BoxGeometry(.46,.13,.28),leatherBrown,0,1.73,-.24);
+ add(new THREE.CylinderGeometry(.095,.095,.52,10),canvas,0,1.91,-.31,Math.PI/2,0,0);
+ for(const side of [-1,1]){
+   const strap=add(new THREE.BoxGeometry(.07,.62,.055),leatherBrown,side*.19,1.42,.2,0,0,side*.1);
+   add(new THREE.BoxGeometry(.09,.12,.09),metalTrim,side*.24,1.42,.245);
+ }
+ add(new THREE.CylinderGeometry(.075,.075,.22,10),metalTrim,-.29,1.39,-.24,0,0,Math.PI/2);
+ // Belt, buckle, utility pouches and hanging pick.
+ add(new THREE.BoxGeometry(.63,.09,.42),leatherBrown,0,1.02,0);
+ add(new THREE.BoxGeometry(.12,.12,.035),metalTrim,0,1.02,.225);
+ for(const side of [-1,1])add(new THREE.BoxGeometry(.16,.2,.13),canvas,side*.31,.92,.02);
+ const pickHandle=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.62,8),wood);pickHandle.position.set(-.53,1.35,-.04);pickHandle.rotation.z=-.25;root.add(pickHandle);
+ const pickHead=add(new THREE.BoxGeometry(.38,.065,.09),steel,-.6,1.67,-.04,0,0,-.18);
+ root.userData.leftArm=root.children.find(o=>o.isMesh&&o.geometry.type==='CapsuleGeometry'&&o.position.x<0&&o.position.y>1.4);
+ root.userData.rightArm=root.children.find(o=>o.isMesh&&o.geometry.type==='CapsuleGeometry'&&o.position.x>0&&o.position.y>1.4);
+ root.userData.scale=scale;root.scale.setScalar(scale);
+ root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ return root;
+}
+
+/** Quartz-bearing outcrop with exposed, irregular metallic gold seams. */
+export function createOreVein(scale=1,seed=1){
+ const root=new THREE.Group();
+ const host=material(0x62635d,.96),quartz=material(0xb9b9a8,.72),darkQuartz=material(0x777e79,.88),nativeGold=material(0xd9a12f,.27,.82);
+ const geo=new THREE.IcosahedronGeometry(1,2),p=geo.attributes.position;
+ for(let i=0;i<p.count;i++){const n=.86+.18*Math.sin(i*7.13+seed*2.7);p.setXYZ(i,p.getX(i)*n,p.getY(i)*n*.72,p.getZ(i)*n)}
+ geo.computeVertexNormals();
+ const core=new THREE.Mesh(geo,host);core.scale.set(1.05,.72,.82);core.position.y=.34;root.add(core);
+ // Quartz ribs cross the fractured host stone as tapered, angled outcrops.
+ for(let i=0;i<4;i++){
+   const rib=new THREE.Mesh(new THREE.CapsuleGeometry(.105+Math.random()*.045,.72+Math.random()*.3,4,7),i%2?quartz:darkQuartz);
+   rib.position.set((i-1.5)*.24,.48,(Math.random()-.5)*.42);
+   rib.rotation.z=(Math.random()-.5)*.9;rib.rotation.x=(Math.random()-.5)*.45;root.add(rib);
+ }
+ // Thin metallic seams follow the exposed face; each is a faceted tapered strip.
+ for(let i=0;i<7;i++){
+   const length=.28+Math.random()*.62;
+   const seam=new THREE.Mesh(new THREE.BoxGeometry(.025+Math.random()*.035,length,.035),nativeGold);
+   seam.position.set((Math.random()-.5)*.9,.82+Math.random()*.06,(Math.random()-.5)*.62);
+   seam.rotation.z=(Math.random()-.5)*1.15;seam.rotation.x=(Math.random()-.5)*.35;root.add(seam);
+ }
+ for(let i=0;i<9;i++){
+   const fleck=new THREE.Mesh(new THREE.DodecahedronGeometry(.035+Math.random()*.035,0),nativeGold);
+   fleck.position.set((Math.random()-.5)*1.25,.78+Math.random()*.12,(Math.random()-.5)*.78);root.add(fleck);
+ }
+ root.scale.setScalar(scale);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return root;
+}
