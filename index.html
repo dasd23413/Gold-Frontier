@@ -190,12 +190,14 @@ let last=performance.now();function animate(now){requestAnimationFrame(animate);
 let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stick.y;let side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x;let v=new THREE.Vector3(side,0,-f);if(v.length()>1)v.normalize();let speed=(keys.ShiftLeft||keys.ShiftRight)?7.2:5.0;player.x+=(Math.cos(player.yaw)*v.x+Math.sin(player.yaw)*v.z)*speed*dt;player.z+=(-Math.sin(player.yaw)*v.x+Math.cos(player.yaw)*v.z)*speed*dt;player.x=THREE.MathUtils.clamp(player.x,-39,39);player.z=THREE.MathUtils.clamp(player.z,-65,65);
 let moving=Math.abs(f)+Math.abs(side)>.08;const run=moving&&(keys.ShiftLeft||keys.ShiftRight);const stride=run?1.0:.68;const gait=moving?Math.sin(now*(run?0.014:0.010)):0;
 playerCharacter.position.set(player.x,0,player.z);playerCharacter.rotation.y=player.yaw;playerCharacter.visible=thirdPerson;
-if(playerCharacter.userData.leftArm)playerCharacter.userData.leftArm.rotation.x=moving?gait*.42:Math.sin(now*.0015)*.025;
-if(playerCharacter.userData.rightArm)playerCharacter.userData.rightArm.rotation.x=moving?-gait*.42:Math.sin(now*.0015+1)*.025;
-if(playerCharacter.userData.leftLeg)playerCharacter.userData.leftLeg.rotation.x=moving?-gait*stride:0;
-if(playerCharacter.userData.rightLeg)playerCharacter.userData.rightLeg.rotation.x=moving?gait*stride:0;
-playerCharacter.position.y=moving?Math.abs(gait)*.035:Math.sin(now*.0018)*.012;
-if(thirdPerson){const distance=5.6,height=2.7;const desired=new THREE.Vector3(player.x+Math.sin(player.yaw)*distance,height,player.z+Math.cos(player.yaw)*distance);camera.position.lerp(desired,1-Math.exp(-dt*8));camera.lookAt(player.x,1.35,player.z);camera.rotation.x+=player.pitch*.55;}else{camera.position.set(player.x,1.72,player.z);camera.rotation.order="YXZ";camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;}
+const shovelBlend=Math.max(0,Math.min(1,-toolSwing));
+if(playerCharacter.userData.leftArm)playerCharacter.userData.leftArm.rotation.x=panActive?-.82+Math.sin(now*.004)*.07:(moving?gait*.42:Math.sin(now*.0015)*.025);
+if(playerCharacter.userData.rightArm)playerCharacter.userData.rightArm.rotation.x=panActive?-.68+Math.sin(now*.004+1)*.07:(moving?-gait*.42:Math.sin(now*.0015+1)*.025)-shovelBlend*.9;
+if(playerCharacter.userData.leftLeg)playerCharacter.userData.leftLeg.rotation.x=panActive?-.22:(moving?-gait*stride:0);
+if(playerCharacter.userData.rightLeg)playerCharacter.userData.rightLeg.rotation.x=panActive?.22:(moving?gait*stride:0);
+playerCharacter.scale.y=panActive?.82:1;
+playerCharacter.position.y=panActive?0:(moving?Math.abs(gait)*.035:Math.sin(now*.0018)*.012);
+if(thirdPerson){const distance=5.6,height=2.7;const desired=new THREE.Vector3(player.x+Math.sin(player.yaw)*distance,height,player.z+Math.cos(player.yaw)*distance);camera.position.lerp(desired,1-Math.exp(-dt*8));camera.lookAt(player.x,1.35+player.pitch*2.8,player.z);}else{camera.position.set(player.x,1.72,player.z);camera.rotation.order="YXZ";camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;}
 toolBob+=(moving?dt*(run?14:10):dt*2);
 fieldTool.rotation.x=toolSwing+Math.sin(toolBob)*.025;fieldTool.rotation.z=Math.sin(toolBob*.5)*.018;
 fieldTool.position.y=-.02+Math.sin(now*.008)*.006+(moving?Math.abs(Math.sin(toolBob))*.018:0);
