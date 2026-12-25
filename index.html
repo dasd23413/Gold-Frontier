@@ -45,8 +45,13 @@ const handle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.72,8),new THRE
 handle.rotation.x=-.28;handle.position.set(.32,-.34,-.62);fieldTool.add(handle);
 const grip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.18,8),new THREE.MeshStandardMaterial({color:0x3b3027,roughness:.9}));grip.rotation.x=-.28;grip.position.set(.32,-.02,-.58);fieldTool.add(grip);
 const blade=new THREE.Mesh(new THREE.BoxGeometry(.28,.34,.035),new THREE.MeshStandardMaterial({color:0x78858a,metalness:.72,roughness:.34}));blade.position.set(.32,-.68,-.68);blade.rotation.x=-.22;fieldTool.add(blade);
+// Forearm and glove make the tool feel held by the prospector, not floating.
+const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,.48,9),new THREE.MeshStandardMaterial({color:0x354b49,roughness:.94}));
+sleeve.rotation.x=-.38;sleeve.position.set(.31,-.17,-.34);fieldTool.add(sleeve);
+const glove=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),new THREE.MeshStandardMaterial({color:0x40362b,roughness:1}));
+glove.position.set(.32,-.39,-.57);fieldTool.add(glove);
 fieldTool.position.set(0,0,0);camera.add(fieldTool);
-let toolSwing=0;
+let toolSwing=0, toolBob=0;
 
 const renderer=new THREE.WebGLRenderer({antialias:innerWidth>900,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<900?1.45:2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=innerWidth>900;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe5f0ed,0x554b3d,2));const sun=new THREE.DirectionalLight(0xffe4b5,2.4);sun.position.set(-25,35,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
@@ -68,19 +73,37 @@ sites.forEach((p,i)=>{let pad=new THREE.Mesh(new THREE.CircleGeometry(3.5,28),ma
 const player={x:0,z:12,yaw:0,pitch:0};let gold=0,bags=0,nearSite=null,panAmount=0,panActive=false,panRockCount=0,lastRockDirection=0,panPhase='rock';
 const ui={gold:document.querySelector('#gold'),bags:document.querySelector('#bags'),hint:document.querySelector('#hint'),interact:document.querySelector('#interact'),pan:document.querySelector('#pan'),progress:document.querySelector('#progress'),sediment:document.querySelector('#sediment'),toast:document.querySelector('#toast')};
 function notify(t){ui.toast.textContent=t;ui.toast.classList.add('show');setTimeout(()=>ui.toast.classList.remove('show'),2100)}
+// Lightweight generated field sounds; no external audio files required.
+let audioCtx=null;
+function sfx(kind){
+ try{
+  audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain(),now=audioCtx.currentTime;
+  o.type=kind==='gold'?'sine':'triangle';
+  o.frequency.setValueAtTime(kind==='gold'?880:kind==='shovel'?125:kind==='wash'?260:190,now);
+  o.frequency.exponentialRampToValueAtTime(kind==='gold'?1320:kind==='shovel'?72:kind==='wash'?430:110,now+.13);
+  g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(kind==='gold'?.12:.055,now+.012);g.gain.exponentialRampToValueAtTime(.0001,now+.2);
+  o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+.21);
+ }catch(e){}
+}
+const dust=new THREE.Group();scene.add(dust);const dustMat=new THREE.MeshStandardMaterial({color:0xb59b70,roughness:1});
+function kickDust(){
+ for(let i=0;i<9;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.035,5,4),dustMat);p.position.set(player.x+Math.sin(player.yaw)*.65,1.0,player.z-Math.cos(player.yaw)*.75);p.userData.v=new THREE.Vector3((Math.random()-.5)*1.5,.45+Math.random()*1.2,(Math.random()-.5)*1.5);p.userData.life=.45+Math.random()*.25;dust.add(p)}
+}
 function updateHUD(){ui.gold.textContent=gold.toFixed(1)+' g';ui.bags.textContent=bags}
 function nearest(){let best=null,d=999;sites.forEach(p=>{let n=Math.hypot(p.x-player.x,p.z-player.z);if(n<d){d=n;best=p}});return d<5?best:null}
-ui.interact.onclick=()=>{if(panActive)return;if(bags>=5){startPan();return}if(!nearSite){notify('Move closer to a marked gravel bar.');return}bags++;toolSwing=-.62;updateHUD();notify('Shovelful collected · paydirt '+bags+'/5');if(bags>=5){ui.interact.textContent='START PANNING';ui.hint.innerHTML='Five shovelfuls collected. Find a safe spot by the water and <b>work your pan</b>.'}};
-function startPan(){if(!bags){notify('Collect paydirt from a gravel bar first.');return}panActive=true;panAmount=0;panRockCount=0;lastRockDirection=0;panPhase='rock';ui.pan.style.display='flex';ui.progress.style.width='0%';document.querySelector('#panText').textContent='STEP 1 / 2 · Move the pan left and right. Alternate directions to settle the heavy gold.';document.querySelector('#finishPan').textContent='NOT READY';document.querySelector('#finishPan').disabled=true;}
+ui.interact.onclick=()=>{if(panActive)return;if(bags>=5){startPan();return}if(!nearSite){notify('Move closer to a marked gravel bar.');return}bags++;toolSwing=-1.05;sfx('shovel');kickDust();updateHUD();notify('Shovelful collected · paydirt '+bags+'/5');if(bags>=5){ui.interact.textContent='START PANNING';ui.hint.innerHTML='Five shovelfuls collected. Find a safe spot by the water and <b>work your pan</b>.'}};
+function startPan(){if(!bags){notify('Collect paydirt from a gravel bar first.');return}sfx('wash');panActive=true;panAmount=0;panRockCount=0;lastRockDirection=0;panPhase='rock';ui.pan.style.display='flex';ui.progress.style.width='0%';document.querySelector('#panText').textContent='STEP 1 / 2 · Move the pan left and right. Alternate directions to settle the heavy gold.';document.querySelector('#finishPan').textContent='NOT READY';document.querySelector('#finishPan').disabled=true;}
 function closePan(){panActive=false;ui.pan.style.display='none';panvisual.querySelectorAll('.nugget').forEach(n=>n.remove())}
 document.querySelector('#cancelPan').onclick=closePan;
-document.querySelector('#finishPan').onclick=()=>{if(panPhase!=='ready'){notify('Follow the panning steps first.');return}let recovered=Math.max(.1,Math.min(2.8,(panAmount/100)*bags*.055));gold+=recovered;bags=0;updateHUD();closePan();ui.interact.textContent='SHOVEL PAYDIRT';ui.hint.innerHTML='Gold recovered. Follow the river to another gravel bar and <b>prospect a new spot</b>.';notify('Gold recovered · +'+recovered.toFixed(2)+' g')};
+document.querySelector('#finishPan').onclick=()=>{if(panPhase!=='ready'){notify('Follow the panning steps first.');return}let recovered=Math.max(.1,Math.min(2.8,(panAmount/100)*bags*.055));gold+=recovered;bags=0;sfx('gold');updateHUD();closePan();ui.interact.textContent='SHOVEL PAYDIRT';ui.hint.innerHTML='Gold recovered. Follow the river to another gravel bar and <b>prospect a new spot</b>.';notify('Gold recovered · +'+recovered.toFixed(2)+' g')};
 const panvisual=document.querySelector('#panvisual');let panPointer=null,lastX=0,lastY=0;
 function panMove(e){if(!panActive)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;
- if(panPhase==='rock'&&Math.abs(dx)>9){let dir=Math.sign(dx);if(lastRockDirection&&dir!==lastRockDirection){panRockCount++;panAmount=Math.min(60,panRockCount*10);ui.progress.style.width=panAmount+'%';lastRockDirection=dir;ui.sediment.style.transform='translate('+(-dir*7)+'px,2px) rotate('+(-dir*5)+'deg)';}
+ if(panPhase==='rock'&&Math.abs(dx)>9){let dir=Math.sign(dx);if(lastRockDirection&&dir!==lastRockDirection){panRockCount++;sfx('wash');panAmount=Math.min(60,panRockCount*10);ui.progress.style.width=panAmount+'%';lastRockDirection=dir;ui.sediment.style.transform='translate('+(-dir*7)+'px,2px) rotate('+(-dir*5)+'deg)';}
  else if(!lastRockDirection){lastRockDirection=dir;}}
  if(panPhase==='rock'&&panRockCount>=5){panPhase='wash';document.querySelector('#panText').textContent='STEP 2 / 2 · Now push the pan forward in short strokes to wash the light gravel away. Keep the heavy material in the centre.';notify('Good rhythm. Now wash the lighter gravel forward.');}
- else if(panPhase==='wash'&&dy>8){panAmount=Math.min(100,panAmount+Math.min(8,dy*.12));ui.progress.style.width=panAmount+'%';ui.sediment.style.transform='translate(0px,'+(panAmount*.13)+'px) rotate(2deg)';}
+ else if(panPhase==='wash'&&dy>8){sfx('wash');panAmount=Math.min(100,panAmount+Math.min(8,dy*.12));ui.progress.style.width=panAmount+'%';ui.sediment.style.transform='translate(0px,'+(panAmount*.13)+'px) rotate(2deg)';}
  if(panPhase==='wash'&&panAmount>=100){panPhase='ready';document.querySelector('#panText').textContent='PAYDIRT CLEANED · You have exposed the gold. Recover your concentrate.';document.querySelector('#finishPan').textContent='RECOVER GOLD';document.querySelector('#finishPan').disabled=false;for(let i=0;i<6;i++){let n=document.createElement('i');n.className='nugget';n.style.left=(28+Math.random()*44)+'%';n.style.top=(28+Math.random()*45)+'%';panvisual.append(n)}notify('Gold is showing in the pan!');}
 }
 panvisual.addEventListener('pointerdown',e=>{panPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;panvisual.setPointerCapture(e.pointerId)});panvisual.addEventListener('pointermove',e=>{if(e.pointerId===panPointer)panMove(e)});panvisual.addEventListener('pointerup',()=>panPointer=null);panvisual.addEventListener('pointercancel',()=>panPointer=null);
@@ -92,7 +115,13 @@ document.querySelector('#lookBtn').onclick=()=>notify('Move: WASD / left stick �
 ui.interact.addEventListener('click',()=>{if(bags>=5)startPan()});
 let last=performance.now();function animate(now){requestAnimationFrame(animate);let dt=Math.min(.04,(now-last)/1000);last=now;
 let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stick.y;let side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x;let v=new THREE.Vector3(side,0,-f);if(v.length()>1)v.normalize();let speed=5.3;player.x+= (Math.cos(player.yaw)*v.x+Math.sin(player.yaw)*v.z)*speed*dt;player.z+=(-Math.sin(player.yaw)*v.x+Math.cos(player.yaw)*v.z)*speed*dt;player.x=THREE.MathUtils.clamp(player.x,-39,39);player.z=THREE.MathUtils.clamp(player.z,-65,65);
-camera.position.set(player.x,1.72,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;fieldTool.rotation.x=toolSwing;fieldTool.position.y=-.02+Math.sin(now*.008)*.006;toolSwing+=(0-toolSwing)*Math.min(1,dt*9);
+camera.position.set(player.x,1.72,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+let moving=Math.abs(f)+Math.abs(side)>.08;toolBob+=(moving?dt*10:dt*2);
+fieldTool.rotation.x=toolSwing+Math.sin(toolBob)*.025;fieldTool.rotation.z=Math.sin(toolBob*.5)*.018;
+fieldTool.position.y=-.02+Math.sin(now*.008)*.006+(moving?Math.abs(Math.sin(toolBob))*.018:0);
+fieldTool.position.x=Math.sin(toolBob*.5)*(moving?.012:0);
+toolSwing+=(0-toolSwing)*Math.min(1,dt*7);
+for(let i=dust.children.length-1;i>=0;i--){const p=dust.children[i];p.position.addScaledVector(p.userData.v,dt);p.userData.v.y-=2.4*dt;p.userData.life-=dt;p.scale.multiplyScalar(.992);if(p.userData.life<=0){dust.remove(p);p.geometry.dispose()}}
 nearSite=nearest();if(nearSite&&bags<5){ui.hint.innerHTML='Promising gravel bar nearby. Tap <b>COLLECT SAND</b> to fill your paydirt sack.';ui.interact.textContent='SHOVEL PAYDIRT'}else if(bags>=5){ui.interact.textContent='START PANNING';ui.hint.innerHTML='Paydirt ready. Tap <b>START PANNING</b> and work the pan.'}else{ui.hint.innerHTML='Explore the riverbank. Find a gravel bar marked by a <b>gold flag</b>.';ui.interact.textContent='COLLECT SAND'}
 let t=now*.0005;river.material.opacity=.78+Math.sin(t)*.05;renderer.render(scene,camera)}
 requestAnimationFrame(animate);
