@@ -42,7 +42,7 @@ const root=document.querySelector('#game'), scene=new THREE.Scene();scene.backgr
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,240);camera.position.set(0,2.2,8);scene.add(camera);
 // Detailed modeled shovel, forearm and glove from reusable field asset library.
 const fieldTool=createShovel();camera.add(fieldTool);
-let toolSwing=0, toolBob=0;
+let toolSwing=0, toolBob=0, shovelAction=0;
 
 const renderer=new THREE.WebGLRenderer({antialias:innerWidth>900,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<900?1.45:2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=innerWidth>900;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe5f0ed,0x554b3d,2));const sun=new THREE.DirectionalLight(0xffe4b5,2.4);sun.position.set(-25,35,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
@@ -190,7 +190,7 @@ document.querySelector('#scanBtn').onclick=()=>{
  const target=sites.find(p=>p.x===hit.x&&p.z===hit.z);
  if(target&&target.marker)target.marker.visible=true;
 };
-ui.interact.onclick=()=>{if(panActive)return;if(bags>=5){startPan();return}if(!nearSite){notify('Move closer to a marked gravel bar.');return}bags++;paydirtGrade+=nearSite.grade;toolSwing=-1.05;sfx('shovel');kickDust();updateHUD();notify(nearSite.name+' · paydirt '+bags+'/5 · grade '+nearSite.grade.toFixed(2)+'x');if(bags>=5){ui.interact.textContent='START PANNING';ui.hint.innerHTML='Five shovelfuls collected. Find a safe spot by the water and <b>work your pan</b>.'}};
+ui.interact.onclick=()=>{if(panActive)return;if(bags>=5){startPan();return}if(!nearSite){notify('Move closer to a marked gravel bar.');return}bags++;paydirtGrade+=nearSite.grade;shovelAction=0.001;toolSwing=-1.05;sfx('shovel');kickDust();updateHUD();notify(nearSite.name+' · paydirt '+bags+'/5 · grade '+nearSite.grade.toFixed(2)+'x');if(bags>=5){ui.interact.textContent='START PANNING';ui.hint.innerHTML='Five shovelfuls collected. Find a safe spot by the water and <b>work your pan</b>.'}};
 function startPan(){if(!bags){notify('Collect paydirt from a gravel bar first.');return}sfx('wash');panActive=true;fieldPan.visible=true;fieldTool.visible=false;panTargetX=-.18;panTargetZ=0;panGold.forEach(n=>n.visible=false);panAmount=0;panRockCount=0;lastRockDirection=0;panPhase='rock';ui.pan.style.display='flex';ui.progress.style.width='0%';document.querySelector('#panText').textContent='STEP 1 / 2 · Move the pan left and right. Alternate directions to settle the heavy gold.';document.querySelector('#finishPan').textContent='NOT READY';document.querySelector('#finishPan').disabled=true;}
 function closePan(){panActive=false;fieldPan.visible=false;fieldTool.visible=true;ui.pan.style.display='none';panvisual.querySelectorAll('.nugget').forEach(n=>n.remove())}
 document.querySelector('#cancelPan').onclick=closePan;
@@ -223,7 +223,20 @@ fieldTool.visible=!panActive;
 if(panActive){fieldTool.visible=false;}
 
 toolBob+=(moving?dt*(run?14:10):dt*2);
-fieldTool.rotation.x=toolSwing+Math.sin(toolBob)*.025;fieldTool.rotation.z=Math.sin(toolBob*.5)*.018;
+// A complete first-person shovel stroke: plant the blade, load the gravel, then lift it.
+let digDown=0,digLift=0;
+if(shovelAction>0){
+ shovelAction=Math.min(1,shovelAction+dt/.82);
+ const p=shovelAction;
+ digDown=p<.38?p/.38:p<.68?1-(p-.38)/.30:0;
+ digLift=p>.62?Math.sin(Math.min(1,(p-.62)/.38)*Math.PI)*.42:0;
+ if(p>=1)shovelAction=0;
+}
+fieldTool.rotation.x=-.12-digDown*.72+digLift+Math.sin(toolBob)*.018;
+fieldTool.rotation.z=-.025+digDown*.12+Math.sin(toolBob*.5)*.012;
+fieldTool.position.x=.32-digDown*.105;
+fieldTool.position.y=-.02-digDown*.16+digLift*.045+Math.sin(now*.008)*.004+(moving?Math.abs(Math.sin(toolBob))*.012:0);
+fieldTool.position.z=-.62-digDown*.2+digLift*.06+(moving?Math.cos(toolBob)*.006:0);
 fieldPan.rotation.x=THREE.MathUtils.damp(fieldPan.rotation.x,panTargetX,10,dt);
 fieldPan.rotation.z=THREE.MathUtils.damp(fieldPan.rotation.z,panTargetZ,10,dt);
 fieldPan.position.y=-.52+(panActive?Math.sin(now*.006)*.012:0);
