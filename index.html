@@ -29,7 +29,7 @@
 <div id="game"></div><div id="cross"></div>
 <div class="hud">
  <div class="top"><div class="brand"><strong>GOLD FRONTIER</strong><span>WILDERNESS PROSPECTING</span></div><div class="stats"><span>GOLD <b id="gold">0.0 g</b></span><span>BAGS <b id="bags">0</b></span></div></div>
- <div class="bottom"><div class="hint" id="hint">Explore the riverbank. Find a promising gravel bar and <b>collect paydirt</b>.</div><div class="controls"><button class="action secondary" id="lookBtn">HOW TO PLAY</button><button class="action secondary" id="scanBtn">SCAN GOLD</button><button class="action" id="interact">COLLECT SAND</button></div></div>
+ <div class="bottom"><div class="hint" id="hint">Explore the riverbank. Find a promising gravel bar and <b>collect paydirt</b>.</div><div class="controls"><button class="action secondary" id="viewBtn">FIRST PERSON</button><button class="action secondary" id="lookBtn">HOW TO PLAY</button><button class="action secondary" id="scanBtn">SCAN GOLD</button><button class="action" id="interact">COLLECT SAND</button></div></div>
 </div>
 <div id="stick"><div id="knob"></div></div>
 <div id="pan"><div class="panel"><div class="eyebrow">FIELD WORK · MANUAL PANNING</div><h2>Read the water. Keep the gold.</h2><p id="panText">Gently rock the pan from side to side, then tilt it forward to wash away the lighter gravel. On touchscreens, drag across the pan.</p><div class="panvisual" id="panvisual"><div id="sediment"></div></div><div class="meter"><i id="progress"></i></div><div class="panbuttons"><button class="action secondary" id="cancelPan">PUT IT DOWN</button><button class="action" id="finishPan">WASH & RECOVER</button></div></div></div>
@@ -125,7 +125,11 @@ for(let i=0;i<54;i++){
  currentGlints.push({mesh:glint,phase:Math.random()*Math.PI*2,speed:1.8+Math.random()*2.6,baseZ:z,offset:glint.position.x-center});
 }
 
-const player={x:0,z:12,yaw:0,pitch:0};let gold=0,bags=0,paydirtGrade=0,nearSite=null,panAmount=0,panActive=false,panRockCount=0,lastRockDirection=0,panPhase='rock';
+const player={x:0,z:12,yaw:0,pitch:0};
+const playerCharacter=createProspector(1);scene.add(playerCharacter);playerCharacter.position.set(player.x,0,player.z);playerCharacter.rotation.y=player.yaw;
+let thirdPerson=true;const viewBtn=document.querySelector("#viewBtn");fieldTool.visible=false;
+viewBtn.onclick=()=>{thirdPerson=!thirdPerson;playerCharacter.visible=thirdPerson;fieldTool.visible=!thirdPerson;viewBtn.textContent=thirdPerson?"FIRST PERSON":"THIRD PERSON";notify(thirdPerson?"Third-person view":"First-person view")};
+let gold=0,bags=0,paydirtGrade=0,nearSite=null,panAmount=0,panActive=false,panRockCount=0,lastRockDirection=0,panPhase='rock';
 const ui={gold:document.querySelector('#gold'),bags:document.querySelector('#bags'),hint:document.querySelector('#hint'),interact:document.querySelector('#interact'),pan:document.querySelector('#pan'),progress:document.querySelector('#progress'),sediment:document.querySelector('#sediment'),toast:document.querySelector('#toast')};
 function notify(t){ui.toast.textContent=t;ui.toast.classList.add('show');setTimeout(()=>ui.toast.classList.remove('show'),2100)}
 // Lightweight generated field sounds; no external audio files required.
@@ -176,16 +180,23 @@ function panMove(e){if(!panActive)return;let dx=e.clientX-lastX,dy=e.clientY-las
  if(panPhase==='wash'&&panAmount>=100){panPhase='ready';document.querySelector('#panText').textContent='PAYDIRT CLEANED · You have exposed the gold. Recover your concentrate.';document.querySelector('#finishPan').textContent='RECOVER GOLD';document.querySelector('#finishPan').disabled=false;for(let i=0;i<6;i++){let n=document.createElement('i');n.className='nugget';n.style.left=(28+Math.random()*44)+'%';n.style.top=(28+Math.random()*45)+'%';panvisual.append(n)}notify('Gold is showing in the pan!');}
 }
 panvisual.addEventListener('pointerdown',e=>{panPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;panvisual.setPointerCapture(e.pointerId)});panvisual.addEventListener('pointermove',e=>{if(e.pointerId===panPointer)panMove(e)});panvisual.addEventListener('pointerup',()=>panPointer=null);panvisual.addEventListener('pointercancel',()=>panPointer=null);
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'){if(bags>=5)startPan();else ui.interact.click()}});addEventListener('keyup',e=>keys[e.code]=false);
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyV')viewBtn.click();if(e.code==='KeyE'){if(bags>=5)startPan();else ui.interact.click()}});addEventListener('keyup',e=>keys[e.code]=false);
 let stick={x:0,y:0};const stickEl=document.querySelector('#stick'),knob=document.querySelector('#knob');let stickId=null;
 stickEl.addEventListener('pointerdown',e=>{stickId=e.pointerId;stickEl.setPointerCapture(e.pointerId);moveStick(e)});stickEl.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});function moveStick(e){let r=stickEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),m=Math.min(34,len);stick.x=len?dx/len*m/34:0;stick.y=len?dy/len*m/34:0;knob.style.transform='translate('+stick.x*34+'px,'+stick.y*34+'px)'}function resetStick(){stickId=null;stick.x=stick.y=0;knob.style.transform=''}stickEl.addEventListener('pointerup',resetStick);stickEl.addEventListener('pointercancel',resetStick);
 let lookId=null,lx=0,ly=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId||panActive)return;let dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;player.yaw-=dx*.004;player.pitch=Math.max(-.65,Math.min(.65,player.pitch-dy*.0035))});renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
-document.querySelector('#lookBtn').onclick=()=>notify('Move: WASD / left stick · Look: drag view · SCAN GOLD: detect deposits · E: collect · Fill 5 sacks, then pan.');
+document.querySelector('#lookBtn').onclick=()=>notify('Move: WASD / left stick · SHIFT: sprint · V: switch view · Drag: look · SCAN GOLD: detect deposits · E: collect and pan.');
 
 let last=performance.now();function animate(now){requestAnimationFrame(animate);let dt=Math.min(.04,(now-last)/1000);last=now;
-let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stick.y;let side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x;let v=new THREE.Vector3(side,0,-f);if(v.length()>1)v.normalize();let speed=5.3;player.x+= (Math.cos(player.yaw)*v.x+Math.sin(player.yaw)*v.z)*speed*dt;player.z+=(-Math.sin(player.yaw)*v.x+Math.cos(player.yaw)*v.z)*speed*dt;player.x=THREE.MathUtils.clamp(player.x,-39,39);player.z=THREE.MathUtils.clamp(player.z,-65,65);
-camera.position.set(player.x,1.72,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
-let moving=Math.abs(f)+Math.abs(side)>.08;toolBob+=(moving?dt*10:dt*2);
+let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stick.y;let side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x;let v=new THREE.Vector3(side,0,-f);if(v.length()>1)v.normalize();let speed=(keys.ShiftLeft||keys.ShiftRight)?7.2:5.0;player.x+=(Math.cos(player.yaw)*v.x+Math.sin(player.yaw)*v.z)*speed*dt;player.z+=(-Math.sin(player.yaw)*v.x+Math.cos(player.yaw)*v.z)*speed*dt;player.x=THREE.MathUtils.clamp(player.x,-39,39);player.z=THREE.MathUtils.clamp(player.z,-65,65);
+let moving=Math.abs(f)+Math.abs(side)>.08;const run=moving&&(keys.ShiftLeft||keys.ShiftRight);const stride=run?1.0:.68;const gait=moving?Math.sin(now*(run?0.014:0.010)):0;
+playerCharacter.position.set(player.x,0,player.z);playerCharacter.rotation.y=player.yaw;playerCharacter.visible=thirdPerson;
+if(playerCharacter.userData.leftArm)playerCharacter.userData.leftArm.rotation.x=moving?gait*.42:Math.sin(now*.0015)*.025;
+if(playerCharacter.userData.rightArm)playerCharacter.userData.rightArm.rotation.x=moving?-gait*.42:Math.sin(now*.0015+1)*.025;
+if(playerCharacter.userData.leftLeg)playerCharacter.userData.leftLeg.rotation.x=moving?-gait*stride:0;
+if(playerCharacter.userData.rightLeg)playerCharacter.userData.rightLeg.rotation.x=moving?gait*stride:0;
+playerCharacter.position.y=moving?Math.abs(gait)*.035:Math.sin(now*.0018)*.012;
+if(thirdPerson){const distance=5.6,height=2.7;const desired=new THREE.Vector3(player.x+Math.sin(player.yaw)*distance,height,player.z+Math.cos(player.yaw)*distance);camera.position.lerp(desired,1-Math.exp(-dt*8));camera.lookAt(player.x,1.35,player.z);camera.rotation.x+=player.pitch*.55;}else{camera.position.set(player.x,1.72,player.z);camera.rotation.order="YXZ";camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;}
+toolBob+=(moving?dt*(run?14:10):dt*2);
 fieldTool.rotation.x=toolSwing+Math.sin(toolBob)*.025;fieldTool.rotation.z=Math.sin(toolBob*.5)*.018;
 fieldTool.position.y=-.02+Math.sin(now*.008)*.006+(moving?Math.abs(Math.sin(toolBob))*.018:0);
 fieldTool.position.x=Math.sin(toolBob*.5)*(moving?.012:0);
