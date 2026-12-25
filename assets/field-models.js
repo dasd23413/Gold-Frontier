@@ -178,6 +178,8 @@ export function createProspector(scale=1){
  const pickHead=add(new THREE.BoxGeometry(.38,.065,.09),steel,-.6,1.67,-.04,0,0,-.18);
  root.userData.leftArm=root.children.find(o=>o.isMesh&&o.geometry.type==='CapsuleGeometry'&&o.position.x<0&&o.position.y>1.4);
  root.userData.rightArm=root.children.find(o=>o.isMesh&&o.geometry.type==='CapsuleGeometry'&&o.position.x>0&&o.position.y>1.4);
+ root.userData.leftLeg=root.children.find(o=>o.isMesh&&o.geometry.type==='CapsuleGeometry'&&o.position.x<0&&o.position.y<1);
+ root.userData.rightLeg=root.children.find(o=>o.isMesh&&o.geometry.type==='CapsuleGeometry'&&o.position.x>0&&o.position.y<1);
  root.userData.scale=scale;root.scale.setScalar(scale);
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  return root;
