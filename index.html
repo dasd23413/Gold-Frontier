@@ -70,6 +70,57 @@ for(let i=0;i<65;i++){let z=(Math.random()-.5)*110,x=(Math.random()-.5)*65;if(Ma
 // Gravel bars and prospecting markers
 const sites=[{x:-9,z:8,grade:.82,name:"Old Bend",revealed:false},{x:10,z:-18,grade:.48,name:"Pine Wash",revealed:false},{x:-11,z:39,grade:1.18,name:"Blackrock Bar",revealed:false}];const siteMeshes=[];
 sites.forEach((p,i)=>{let pad=new THREE.Mesh(new THREE.CircleGeometry(3.5,28),mat(0xa18e6c));pad.rotation.x=-Math.PI/2;pad.position.set(p.x,.015,p.z);scene.add(pad);let marker=new THREE.Group();let pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,1.3,6),mat(0x60452c));pole.position.y=.65;marker.add(pole);let flag=new THREE.Mesh(new THREE.BoxGeometry(.65,.32,.04),mat(0xc99b4d));flag.position.set(.3,1.08,0);marker.add(flag);marker.position.set(p.x,0,p.z);scene.add(marker);siteMeshes.push(pad);marker.visible=false;p.marker=marker});
+
+// --- Riverbank world dressing: layered gravel, driftwood, reeds and moving current glints.
+const pebbleGeo=new THREE.IcosahedronGeometry(1,0);
+const pebbleMats=[mat(0x8c806b,1),mat(0x625f56,1),mat(0xa99a7d,1),mat(0x4d5550,1)];
+const pebbleBatches=pebbleMats.map(m=>{const mesh=new THREE.InstancedMesh(pebbleGeo,m,190);mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);return {mesh,count:0}});
+const pebbleDummy=new THREE.Object3D();
+function addPebble(x,z,s,variant){
+ const b=pebbleBatches[variant%pebbleBatches.length];if(b.count>=190)return;
+ pebbleDummy.position.set(x,.015+s*.18,z);pebbleDummy.rotation.set(Math.random()*1.2,Math.random()*Math.PI,Math.random()*1.2);
+ pebbleDummy.scale.set(s*(.8+Math.random()*.55),s*(.35+Math.random()*.22),s*(.65+Math.random()*.45));pebbleDummy.updateMatrix();b.mesh.setMatrixAt(b.count++,pebbleDummy.matrix);
+}
+for(let i=0;i<520;i++){
+ const z=(Math.random()-.5)*118,center=3+Math.sin(z*.055)*8,side=Math.random()<.5?-1:1;
+ const x=center+side*(5.6+Math.random()*7.5);
+ addPebble(x,z,.12+Math.random()*.48,Math.floor(Math.random()*4));
+}
+for(let p=0;p<sites.length;p++){
+ const site=sites[p];
+ for(let i=0;i<95;i++){const a=Math.random()*Math.PI*2,r=2.4+Math.random()*4.6;addPebble(site.x+Math.cos(a)*r,site.z+Math.sin(a)*r,.1+Math.random()*.38,Math.floor(Math.random()*4))}
+}
+pebbleBatches.forEach(b=>{b.mesh.count=b.count;b.mesh.instanceMatrix.needsUpdate=true});
+// Reeds and sedges break up the hard edge between gravel and water.
+const reedMat=mat(0x718064,1),reedTipMat=mat(0x9a956b,1);
+const reeds=new THREE.Group();scene.add(reeds);
+for(let i=0;i<76;i++){
+ const z=(Math.random()-.5)*112,center=3+Math.sin(z*.055)*8,side=Math.random()<.5?-1:1,x=center+side*(7.2+Math.random()*2.2);
+ const tuft=new THREE.Group();const blades=3+Math.floor(Math.random()*3);
+ for(let j=0;j<blades;j++){const h=.42+Math.random()*.65,bladeMesh=new THREE.Mesh(new THREE.ConeGeometry(.035,h,5),reedMat);bladeMesh.position.set((Math.random()-.5)*.2,h*.48,0);bladeMesh.rotation.z=(Math.random()-.5)*.32;tuft.add(bladeMesh)}
+ if(i%4===0){const head=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.22,3,5),reedTipMat);head.position.y=.82;head.rotation.z=-.12;tuft.add(head)}
+ tuft.position.set(x,0,z);tuft.rotation.y=Math.random()*Math.PI;reeds.add(tuft);
+}
+// Weathered driftwood logs placed above the waterline.
+const woodMat=mat(0x514333,1),woodLight=mat(0x776047,1);
+for(let i=0;i<13;i++){
+ const z=(Math.random()-.5)*100,center=3+Math.sin(z*.055)*8,side=Math.random()<.5?-1:1;
+ const len=1.4+Math.random()*2.6,log=new THREE.Mesh(new THREE.CylinderGeometry(.09,.15,len,7),i%3?woodMat:woodLight);
+ log.rotation.z=Math.PI/2+(Math.random()-.5)*.28;log.rotation.y=(Math.random()-.5)*.4;
+ log.position.set(center+side*(8+Math.random()*2),.18,z);log.castShadow=true;scene.add(log);
+ for(let k=0;k<2;k++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,.65,5),woodMat);branch.position.copy(log.position);branch.position.x+=(Math.random()-.5)*.9;branch.position.y=.35;branch.rotation.z=(Math.random()-.5)*1.1;scene.add(branch)}
+}
+// Fine moving highlights make the river read as flowing water rather than a flat blue ribbon.
+const currentMat=new THREE.MeshBasicMaterial({color:0xc4e2dc,transparent:true,opacity:.34,depthWrite:false});
+const currentGlints=[];
+for(let i=0;i<54;i++){
+ const z=-58+Math.random()*116,center=3+Math.sin(z*.055)*8;
+ const glint=new THREE.Mesh(new THREE.CircleGeometry(.045+Math.random()*.07,7),currentMat);
+ glint.scale.set(1.2+Math.random()*2.8,.32,1);glint.rotation.x=-Math.PI/2;
+ glint.position.set(center+(Math.random()-.5)*5,.006,z);scene.add(glint);
+ currentGlints.push({mesh:glint,phase:Math.random()*Math.PI*2,speed:1.8+Math.random()*2.6,baseZ:z,offset:glint.position.x-center});
+}
+
 const player={x:0,z:12,yaw:0,pitch:0};let gold=0,bags=0,paydirtGrade=0,nearSite=null,panAmount=0,panActive=false,panRockCount=0,lastRockDirection=0,panPhase='rock';
 const ui={gold:document.querySelector('#gold'),bags:document.querySelector('#bags'),hint:document.querySelector('#hint'),interact:document.querySelector('#interact'),pan:document.querySelector('#pan'),progress:document.querySelector('#progress'),sediment:document.querySelector('#sediment'),toast:document.querySelector('#toast')};
 function notify(t){ui.toast.textContent=t;ui.toast.classList.add('show');setTimeout(()=>ui.toast.classList.remove('show'),2100)}
